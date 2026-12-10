@@ -4,7 +4,7 @@
 
 ```bash
 python scripts/make_board.py --front 正面.png --back 背面.png --out out
-# out/gerber/ 里的 5 个文件平铺打 zip → 丢进嘉立创下单助手 → 尺寸自动读出
+# out/gerber.zip 是脚本打好的下单包 → 丢进嘉立创下单助手 → 尺寸自动读出
 ```
 
 整条链路是确定性的图像处理：提线 → 自动排版 → 矢量化 → 出 Gerber。同一张图每次跑出来的结果完全一样，不存在"再生成一次试试"。

@@ -9,12 +9,14 @@
 
 产物（--out 目录下）：
   gerber/ art-F_Silkscreen.gto  art-B_Silkscreen.gbo  art-F_Cu.gtl  art-B_Cu.gbl  art-Edge_Cuts.gm1
+  gerber.zip  下单包：上面 5 个文件平铺在 zip 根目录，直接传嘉立创
   正面_1bit.png  背面_1bit.png  背面_镜像_1bit.png  预览.png  报告.txt
   正面.svg  背面.svg  板框.dxf  正面.dxf  背面_镜像.dxf
 """
 
 import argparse
 import math
+import zipfile
 from pathlib import Path
 
 import cv2
@@ -670,6 +672,13 @@ def main():
     write_pour_gerber(board, gdir, "art-B_Cu.gbl", "Copper,L2,Bot")
     write_outline_gerber(board, gdir, "art-Edge_Cuts.gm1")
 
+    # 下单包：5 个 Gerber 平铺在 zip 根目录，不套文件夹
+    zpath = out / "gerber.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in sorted(gdir.iterdir()):
+            if item.is_file():
+                zf.write(item, item.name)
+
     note = f"{board.w:g} x {board.h:g} mm / {DPI} dpi / line {board.line:.2f} mm"
     preview(board, front_mask, back_mirror_mask, out, note)
 
@@ -692,6 +701,7 @@ def main():
         f"背面: 墨量 {b_ratio:.4f}%  轮廓 {sum(len(i.get('contours', [])) for i in back_mirror)} 个"
         + ("" if args.back else "（仅边框，未给 --back）"),
         "Gerber: " + ", ".join(sorted(p.name for p in gdir.iterdir())),
+        f"下单包: {zpath.name}（{len(list(gdir.iterdir()))} 个文件平铺在根目录，直接传嘉立创）",
         "下单: 2 层 / 1.6 mm / FR-4 / 阻焊与丝印反色 / 无铅喷锡 / 不加阻焊开窗",
         "校验: " + ("全部通过" if not warn else "; ".join(warn)),
     ]
