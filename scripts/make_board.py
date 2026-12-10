@@ -601,7 +601,7 @@ def main():
     ap.add_argument("--thr", type=int, default=205, help="墨线灰度阈值")
     ap.add_argument("--sat", type=int, default=95, help="墨线饱和度阈值")
     ap.add_argument("--no-frame", action="store_true", help="不画边框")
-    ap.add_argument("--cut-watermark", action="store_true", help="切掉右下角水印区（h×91%, w×68% 之后）")
+    ap.add_argument("--cut-watermark", action="store_true", help="切掉右下角水印区（高度 91% 之后、宽度 68% 之内）")
     args = ap.parse_args()
 
     size = None
