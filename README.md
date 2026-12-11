@@ -7,7 +7,7 @@ python scripts/make_board.py --front 正面.png --back 背面.png --out out
 # out/gerber.zip 是脚本打好的下单包 → 丢进嘉立创下单助手 → 尺寸自动读出
 ```
 
-整条链路是确定性的图像处理：提线 → 自动排版 → 矢量化 → 出 Gerber。同一张图每次跑出来的结果完全一样，不存在"再生成一次试试"。
+整条链路是确定性的图像处理：提线 → 自动排版 → 矢量化 → 出 Gerber。同一张图每次跑出来的结果完全一样，不存在“再生成一次试试”。
 
 ## 能出什么
 
@@ -20,7 +20,7 @@ python scripts/make_board.py --front 正面.png --back 背面.png --out out
 | `art-F_Cu.gtl` / `art-B_Cu.gbl` | 双面铜 | 铺铜，让板面反光统一 |
 | `art-Edge_Cuts.gm1` | 外形 | 板边，唯一的切割层 |
 
-外加 `预览.png`（正反面一眼看效果）、`报告.txt`（墨量校验，2%~30% 之外会直接报错）、`正面.svg` / `板框.dxf`（要改图时用）。
+外加 `预览.png`（正反面一眼看效果）、`报告.txt`（墨量校验，2%~30% 之外会直接报错）、`正面.svg` / `板框.dxf`（要改图时用），以及已经打好的 `gerber.zip`。
 
 ## 三种板形
 
@@ -45,6 +45,24 @@ python scripts/make_board.py --front a.png --back b.png --shape silhouette --siz
 - 外形不要有 2 mm 以下的尖细突出，锣边会断
 - 异形小件用邮票孔拼板，不要 V-cut（V-cut 只走直线）
 
+## 需要 EDA 专用券时
+
+嘉立创下单页如果要求「嘉立创 EDA 工程」而不是纯 Gerber（常见于 EDA 专用券），另有一条路：
+
+```bash
+python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out
+```
+
+生成 `eda_front.js` / `eda_back.js` / `eda_frame.js` 三个脚本，配嘉立创 EDA 专业版自带的 `lceda-pro` CLI 在编辑器里直接落笔，几秒写完一块板（丝印填充 + 板框 + 铺铜 + DRC）。几何和 Gerber 那条路共用同一套排版代码，两条路出来的是同一块板。
+
+```bash
+lceda-pro doctor
+lceda-pro session list
+python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out --invoke --session <会话id>
+```
+
+需要 Windows 上的 EDA 专业版 v4.x；没有 CLI 的环境只能生成 JS，不能落笔。细节和五个踩过的坑见 `SKILL.md`。
+
 ## 安装成一个 Agent Skill
 
 仓库根目录的 `SKILL.md` 就是技能定义，把整个目录放进 skill 根目录即可：
@@ -55,10 +73,11 @@ python scripts/make_board.py --front a.png --back b.png --shape silhouette --siz
     ├── SKILL.md
     ├── scripts/make_board.py
     ├── scripts/outline.py
+    ├── scripts/eda_project.py
     └── references/lineart-prompt.md
 ```
 
-之后把线稿交给 Agent 并说"做成 PCB 艺术板"，它会自己跑脚本、看预览、核对墨量。
+之后把线稿交给 Agent 并说“做成 PCB 艺术板”，它会自己跑脚本、看预览、核对墨量。
 
 ## 素材从哪来
 
@@ -67,17 +86,18 @@ python scripts/make_board.py --front a.png --back b.png --shape silhouette --siz
 ## 结构
 
 ```
-├── SKILL.md                     # 技能定义：流程、参数、工艺红线、下单参数
+├── SKILL.md                     # 技能定义：流程、参数、工艺红线、下单参数、EDA 路线
 ├── scripts/
 │   ├── make_board.py            # 主脚本：提线 / 排版 / 矢量化 / 导出
-│   └── outline.py               # SVG、DXF 闭合轮廓解析
+│   ├── outline.py               # SVG、DXF 闭合轮廓解析
+│   └── eda_project.py           # 嘉立创 EDA 专业版工程脚本生成（EDA 专用券路线）
 └── references/
     └── lineart-prompt.md        # 彩图转白底黑线的提示词
 ```
 
 ## 依赖
 
-Python 3.9+、`opencv-python`、`numpy`、`pillow`。
+Python 3.9+、`opencv-python`、`numpy`、`pillow`。EDA 路线另需 Windows 上的嘉立创 EDA 专业版 v4.x。
 
 ## 许可
 
