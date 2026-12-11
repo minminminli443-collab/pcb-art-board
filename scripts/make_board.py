@@ -19,9 +19,16 @@ import math
 import zipfile
 from pathlib import Path
 
-import cv2
-import numpy as np
-from PIL import Image, ImageDraw
+try:
+    import cv2
+    import numpy as np
+    from PIL import Image, ImageDraw
+except ModuleNotFoundError as exc:  # 新手最常见的一步坑
+    raise SystemExit(
+        f"缺依赖：{exc.name}\n"
+        f"装一下就好：  pip install -r requirements.txt\n"
+        f"（或单独装：pip install opencv-python numpy pillow）"
+    ) from None
 
 import outline
 
@@ -258,7 +265,7 @@ def load_ink(path, cut_watermark=False, thr=205, sat=95, min_area=4, pad=12):
 
 
 def contours_of(ink, eps_mm):
-    found, hierarchy = cv2.findContours(ink, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    found, hierarchy = cv2.findContours(ink, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     if hierarchy is None:
         return []
     hierarchy = hierarchy[0]

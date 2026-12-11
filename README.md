@@ -22,6 +22,23 @@ python scripts/make_board.py --front 正面.png --back 背面.png --out out
 
 外加 `预览.png`（正反面一眼看效果）、`报告.txt`（墨量校验，2%~30% 之外会直接报错）、`正面.svg` / `板框.dxf`（要改图时用），以及已经打好的 `gerber.zip`。
 
+## 先看一个现成的例子
+
+`examples/` 里有一组完全原创、无版权问题的线稿（正面猫、背面月牙+星星），可以不用自己准备图就跑通全流程：
+
+```bash
+pip install -r requirements.txt
+python examples/make_sample.py      # 生成 examples/lineart_front.png、lineart_back.png
+python scripts/make_board.py --front examples/lineart_front.png \
+    --back examples/lineart_back.png --out examples/sample-board
+```
+
+产物就是下面这张预览图（`examples/sample-board/` 里还有 `gerber.zip`、`报告.txt`、`预览.png`）：
+
+![示例板预览](examples/sample-board/预览.png)
+
+100×70 mm / 400 dpi / 0.20 mm 线宽，墨量校验全部通过。
+
 ## 三种板形
 
 - **矩形 / 椭圆**：`--shape rect`（默认，可给 `--radius`）或 `--shape ellipse`，尺寸用 `--size 100x70` 指定。
@@ -71,13 +88,14 @@ python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out
 <skill 根>/
 └── pcb-art-board/
     ├── SKILL.md
+    ├── requirements.txt
     ├── scripts/make_board.py
     ├── scripts/outline.py
     ├── scripts/eda_project.py
     └── references/lineart-prompt.md
 ```
 
-之后把线稿交给 Agent 并说“做成 PCB 艺术板”，它会自己跑脚本、看预览、核对墨量。
+之后把线稿交给 Agent 并说“做成 PCB 艺术板”，它会自己跑脚本、看预览、核对墨量。缺依赖时脚本会直接提示装 `requirements.txt`，不会甩一段 traceback。
 
 ## 素材从哪来
 
@@ -87,17 +105,29 @@ python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out
 
 ```
 ├── SKILL.md                     # 技能定义：流程、参数、工艺红线、下单参数、EDA 路线
+├── requirements.txt             # Python 依赖
 ├── scripts/
 │   ├── make_board.py            # 主脚本：提线 / 排版 / 矢量化 / 导出
 │   ├── outline.py               # SVG、DXF 闭合轮廓解析
 │   └── eda_project.py           # 嘉立创 EDA 专业版工程脚本生成（EDA 专用券路线）
+├── examples/
+│   ├── make_sample.py           # 自绘原创线稿（无版权素材）
+│   ├── lineart_front.png        # 正面：猫
+│   ├── lineart_back.png         # 背面：月牙 + 星星
+│   └── sample-board/            # 跑出来的示例板（预览、报告、Gerber、zip）
 └── references/
     └── lineart-prompt.md        # 彩图转白底黑线的提示词
 ```
 
 ## 依赖
 
-Python 3.9+、`opencv-python`、`numpy`、`pillow`。EDA 路线另需 Windows 上的嘉立创 EDA 专业版 v4.x。
+Python 3.9+、`opencv-python`、`numpy`、`pillow`：
+
+```bash
+pip install -r requirements.txt
+```
+
+EDA 路线另需 Windows 上的嘉立创 EDA 专业版 v4.x。
 
 ## 许可
 

@@ -7,6 +7,8 @@ description: 把角色线稿或插画做成可直接下单打样的双面丝印 
 
 一张线稿进，5 个 Gerber 出，直接丢嘉立创下单。整条链路是确定性的图像处理，不用手工描线，也不进 EDA。
 
+依赖：Python 3.9+ 与 `pip install -r requirements.txt`（opencv-python / numpy / pillow）。缺依赖时脚本会直接提示这条命令，不会甩 traceback。第一次用可以拿 `examples/` 里的原创线稿跑一遍：`python examples/make_sample.py`，再用 `examples/lineart_front.png` 与 `lineart_back.png` 出板。
+
 ## 流程
 
 1. **拿到能用的线稿**：白底、黑线、线条闭合、长边 ≥1200 px、无姓名/日期/二维码。彩色插画先用 `references/lineart-prompt.md` 里的提示词转成白底黑线，再进下一步；已经是线稿就跳过。

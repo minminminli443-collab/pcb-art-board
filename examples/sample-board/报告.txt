@@ -1,0 +1,8 @@
+板尺寸: 100 x 70 mm (rect, 半径 2 mm)
+丝印线宽: 0.20 mm  膨胀核: 3x3
+正面: 墨量 4.1465%  轮廓 21 个
+背面: 墨量 3.8443%  轮廓 14 个
+Gerber: art-B_Cu.gbl, art-B_Silkscreen.gbo, art-Edge_Cuts.gm1, art-F_Cu.gtl, art-F_Silkscreen.gto
+下单包: gerber.zip（5 个文件平铺在根目录，直接传嘉立创）
+下单: 2 层 / 1.6 mm / FR-4 / 阻焊与丝印反色 / 无铅喷锡 / 不加阻焊开窗
+校验: 全部通过
