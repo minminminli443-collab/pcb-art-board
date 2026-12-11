@@ -1,6 +1,6 @@
 ---
 name: pcb-art-board
-description: 把角色线稿或插画做成可直接下单打样的双面丝印 PCB 艺术板（默认 100×70 mm，尺寸/线宽/矩形/椭圆/按图自动生成人形剪影/任意 SVG-DXF 轮廓可调）：提线 → 自动排版 → 矢量化 → 导出 5 个嘉立创可直传的 Gerber 文件，外加 DXF/SVG/1-bit PNG、正反面预览和墨量校验，并给出下单参数。用户提到 PCB 艺术板、把图片或角色做成电路板、丝印线稿打板、生日卡/纪念卡 PCB、线稿出 Gerber、嘉立创打板、异形板、心形或剪影外形、Gerber 直传下单时使用。
+description: 把角色线稿或插画做成可直接下单打样的双面丝印 PCB 艺术板（默认 100×70 mm，尺寸/线宽/矩形/椭圆/按图自动生成人形剪影/任意 SVG-DXF 轮廓可调）：提线 → 自动排版 → 矢量化 → 导出 5 个嘉立创可直传的 Gerber 文件，外加 DXF/SVG/1-bit PNG、正反面预览和墨量校验，并给出下单参数；需要走 EDA 专用券时可另出嘉立创 EDA 专业版工程脚本。用户提到 PCB 艺术板、把图片或角色做成电路板、丝印线稿打板、生日卡/纪念卡 PCB、线稿出 Gerber、嘉立创打板、异形板、心形或剪影外形、EDA 专用券、Gerber 直传下单时使用。
 ---
 
 # PCB 丝印艺术板
@@ -84,9 +84,49 @@ python scripts/make_board.py --front a.png --back b.png --shape silhouette --siz
 | 阻焊开窗 / 半孔 / 阻抗 / 盲埋孔 | 全部无 |
 | 板边工艺 | 无 |
 
+## 走 EDA 专用券这条路（可选）
+
+只在两种情况下需要：嘉立创下单页要求**嘉立创 EDA 工程**而不是纯 Gerber，或者要用 EDA 专用券。其余情况都走上面的 Gerber 流程，更短更稳。
+
+```bash
+python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out
+```
+
+产出三个 JS：`eda_front.js`（顶丝印，层 3）、`eda_back.js`（底丝印，层 4，已镜像）、`eda_frame.js`（板框 11 层 + 正反面铺铜 + DRC）。几何复用 `make_board.py` 的同一套排版与轮廓代码，所以两条路出来的板子是同一块，不存在“EDA 里位置对不上”。
+
+落笔需要本机有嘉立创 EDA 专业版 v4.x 自带的 CLI，并且 EDA 已经打开：
+
+```bash
+lceda-pro doctor                     # 连通自检
+lceda-pro session list               # 拿到会话 id
+python scripts/eda_project.py --front 正面.png --back 背面.png --out eda-out \
+    --invoke --session <会话id>       # 按 front → back → frame 顺序自动跑
+```
+
+手动跑也行，顺序不能变，frame 必须最后（它顺带跑 DRC）：
+
+```bash
+lceda-pro invoke --session <id> --code-file eda-out/eda_front.js --timeout 300000
+lceda-pro invoke --session <id> --code-file eda-out/eda_back.js  --timeout 300000
+lceda-pro invoke --session <id> --code-file eda-out/eda_frame.js --timeout 300000
+```
+
+写完在 EDA 里看一眼、确认 DRC 通过，再点「一键下单」。
+
+五个已经踩过的坑，改脚本时别重犯：
+
+1. `createProject` 之后必须 `openProject(uuid)`，否则 `createBoard` 返回 `undefined`。
+2. 写图元前要走完 `openDocument` → `waitForDocumentReady` → `activateDocument`，少一步就静默失败。
+3. `createComplexPolygon` 的数组必须有 `'L'` 分隔符，并且每个环要显式闭合（首点重复一次）。
+4. `pcb_PrimitiveLine.create` 会报内部错，线条走 `pcb_PrimitivePolyline.create`，画面走填充。
+5. EDA 自带的图片描摹 `convertImageToComplexPolygon` 比例不可信，别用它转线稿。
+
+图层 ID：1 顶铜 / 2 底铜 / 3 顶丝印 / 4 底丝印 / 11 板框 / 12 多层。
+
 ## 边界
 
 - 需要异形轮廓但用户没给文件时，可以自己写一条 SVG 闭合 path（`<path d="M ... Z"/>`，宽高写 mm），比让用户开 CAD 快；只要板边贴合人物本身时优先用 `--shape silhouette`。
 - 涉及真人照片、姓名、二维码这类可识别信息时，提醒用户别上板：实物会长期流通，印上去收不回来。
 - 素材版权归原作者，公开成品图前先确认授权；不要把用户的原图塞进交付 zip 或公开仓库。
-- 用户明确要「用 EDA 专用券下单」时才走 EDA 原生工程那条路：参考 `github.com/minminminli443-collab/birthday-card-pcb-art` 的 `pcb/eda/`（`write_silk_fill.py` 生成丝印填充、`write_outline_copper.py` 写板框与铺铜，配 `lceda-pro` CLI 执行）。单纯出 Gerber 不需要 EDA。
+- 用户明确要「用 EDA 专用券下单」时才走 EDA 原生工程那条路：`scripts/eda_project.py`（生成 `eda_front.js` / `eda_back.js` / `eda_frame.js`，配 `lceda-pro` CLI 落笔），见上面「走 EDA 专用券这条路」。单纯出 Gerber 不需要 EDA。
+- EDA 那条路依赖 Windows 上的嘉立创 EDA 专业版，脚本只负责算几何和拼 JS；没有 CLI 的环境只能生成 JS，不能落笔。
